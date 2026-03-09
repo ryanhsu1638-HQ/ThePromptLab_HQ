@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知命造命 - 專屬八字命書</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入專業萬年曆與八字排盤演算法庫 -->
+    <script src="https://cdn.jsdelivr.net/npm/lunar-javascript/lunar.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: #fcf9f2; /* 宣紙/米黃色背景 */
+            color: #333;
+        }
+        .bazi-table th, .bazi-table td {
+            border: 1px solid #d4c4b7;
+            text-align: center;
+            padding: 12px;
+        }
+        .bazi-table th {
+            background-color: #f3eae1;
+            font-weight: 600;
+        }
+        .day-master-highlight {
+            background-color: #e8bd9d;
+            color: #7a3e14;
+            font-weight: bold;
+            border-radius: 4px;
+            padding: 2px 6px;
+        }
+        .section-title::before {
+            content: "✦";
+            color: #c08457;
+            margin-right: 8px;
+        }
+        .section-title::after {
+            content: "✦";
+            color: #c08457;
+            margin-left: 8px;
+        }
+        .fade-in {
+            animation: fadeIn 1s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 載入動畫 */
+        .spinner {
+            border: 4px solid rgba(192, 132, 87, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #c08457;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-stone-800 mb-2 tracking-widest">天機命理閣</h1>
+            <p class="text-stone-600 text-sm md:text-base">知命而後造命 · 遇見更好的自己</p>
+        </header>
+
+        <!-- Input Section -->
+        <section id="input-section" class="bg-white rounded-xl shadow-lg p-6 md:p-10 border border-stone-200 mb-8 transition-all">
+            <div class="text-center mb-6">
+                <h2 class="text-xl font-semibold text-stone-800 mb-2">誠心敬意，輸入生辰</h2>
+                <p class="text-stone-500 text-sm">請提供您的出生資訊，若不知確切時間，可不填時辰，大師將以年月三柱為您解析核心特質。</p>
+            </div>
+
+            <form id="bazi-form" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">姓名 / 稱呼</label>
+                        <input type="text" id="userName" required class="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-orange-200 focus:border-orange-400 outline-none transition" placeholder="例如：林先生">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">性別</label>
+                        <select id="userGender" class="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-orange-200 focus:border-orange-400 outline-none transition">
+                            <option value="乾造">男 (乾造)</option>
+                            <option value="坤造">女 (坤造)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">西元年</label>
+                        <input type="number" id="birthYear" required min="1900" max="2099" class="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-orange-200 focus:border-orange-400 outline-none transition" placeholder="1990">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">月</label>
+                        <input type="number" id="birthMonth" required min="1" max="12" class="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-orange-200 focus:border-orange-400 outline-none transition" placeholder="1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">日</label>
+                        <input type="number" id="birthDay" required min="1" max="31" class="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-orange-200 focus:border-orange-400 outline-none transition" placeholder="1">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">時辰 (選填)</label>
+                        <select id="birthTime" class="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-orange-200 focus:border-orange-400 outline-none transition">
+                            <option value="unknown">不知道</option>
+                            <option value="子">子時 (23:00-00:59)</option>
+                            <option value="丑">丑時 (01:00-02:59)</option>
+                            <option value="寅">寅時 (03:00-04:59)</option>
+                            <option value="卯">卯時 (05:00-06:59)</option>
+                            <option value="辰">辰時 (07:00-08:59)</option>
+                            <option value="巳">巳時 (09:00-10:59)</option>
+                            <option value="午">午時 (11:00-12:59)</option>
+                            <option value="未">未時 (13:00-14:59)</option>
+                            <option value="申">申時 (15:00-16:59)</option>
+                            <option value="酉">酉時 (17:00-18:59)</option>
+                            <option value="戌">戌時 (19:00-20:59)</option>
+                            <option value="亥">亥時 (21:00-22:59)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="text-center pt-4">
+                    <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 px-8 rounded-full shadow-md transition-colors duration-300">
+                        請大師排盤批算
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Loading Section -->
+        <div id="loading-section" class="hidden flex flex-col items-center justify-center py-12">
+            <div class="spinner mb-4"></div>
+            <p class="text-stone-600 font-medium">大師正在為您排盤推演，請稍候...</p>
+        </div>
+
+        <!-- Output Section (The Destiny Book) -->
+        <section id="report-section" class="hidden bg-[#faf8f5] rounded-xl shadow-2xl overflow-hidden border border-[#e8d8c8] relative">
+            <!-- Decorative border -->
+            <div class="absolute inset-0 border-[8px] border-double border-[#eedfcc] pointer-events-none rounded-xl"></div>
+            
+            <div class="p-8 md:p-12 relative z-10">
+                <!-- Greeting -->
+                <div class="text-center mb-10">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-4">專屬八字命書</h2>
+                    <p class="text-stone-600 leading-relaxed max-w-2xl mx-auto" id="report-greeting">
+                        善信您好。命運的輪廓已為您展開。這份命書並非預言絕對的未來，而是為您解析先天的優勢與課題。請帶著平靜與開放的心，閱讀這份屬於您的生命藍圖。
+                    </p>
+                </div>
+
+                <!-- Bazi Chart -->
+                <div class="mb-12">
+                    <h3 class="text-xl text-center font-semibold text-amber-800 mb-6 section-title">命理排盤</h3>
+                    <div class="overflow-x-auto">
+                        <table class="bazi-table w-full max-w-lg mx-auto bg-white shadow-sm rounded-lg overflow-hidden">
+                            <thead>
+                                <tr>
+                                    <th width="25%">年柱 (祖輩/早年)</th>
+                                    <th width="25%">月柱 (父母/青年)</th>
+                                    <th width="25%">日柱 (自己與伴侶)</th>
+                                    <th width="25%">時柱 (子女/晚年)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bazi-grid">
+                                <!-- Dynamically generated -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-center text-sm text-stone-500 mt-3" id="time-missing-warning"></p>
+                </div>
+
+                <!-- Analysis Sections -->
+                <div class="space-y-10">
+                    <!-- 1. 本命格局 -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                        <h3 class="text-lg font-bold text-amber-900 mb-4 flex items-center">
+                            <span class="bg-amber-100 text-amber-800 p-2 rounded-full mr-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg></span>
+                            本命格局與性格潛質
+                        </h3>
+                        <div class="text-stone-700 leading-relaxed space-y-3" id="analysis-personality">
+                            <!-- Content injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- 2. 事業與財運 -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                        <h3 class="text-lg font-bold text-amber-900 mb-4 flex items-center">
+                            <span class="bg-amber-100 text-amber-800 p-2 rounded-full mr-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></span>
+                            事業發展與財富機遇
+                        </h3>
+                        <div class="text-stone-700 leading-relaxed space-y-3" id="analysis-career">
+                            <!-- Content injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- 3. 感情與婚姻 -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                        <h3 class="text-lg font-bold text-amber-900 mb-4 flex items-center">
+                            <span class="bg-amber-100 text-amber-800 p-2 rounded-full mr-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg></span>
+                            感情觀念與良緣指引
+                        </h3>
+                        <div class="text-stone-700 leading-relaxed space-y-3" id="analysis-romance">
+                            <!-- Content injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- 4. 大運與流年 -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                        <h3 class="text-lg font-bold text-amber-900 mb-4 flex items-center">
+                            <span class="bg-amber-100 text-amber-800 p-2 rounded-full mr-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></span>
+                            近期大運與流年運勢
+                        </h3>
+                        <div class="text-stone-700 leading-relaxed space-y-3" id="analysis-luck">
+                            <!-- Content injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- 5. 大師叮嚀 -->
+                    <div class="bg-[#fdf8ed] p-6 rounded-lg shadow-sm border border-[#f0dfb6]">
+                        <h3 class="text-lg font-bold text-amber-900 mb-4 flex items-center">
+                            <span class="bg-amber-200 text-amber-900 p-2 rounded-full mr-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg></span>
+                            大師開運叮嚀
+                        </h3>
+                        <ul class="list-disc list-inside text-stone-700 leading-relaxed space-y-2" id="analysis-advice">
+                            <!-- Content injected via JS -->
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="mt-10 text-center">
+                    <button onclick="resetForm()" class="text-amber-700 hover:text-amber-900 underline underline-offset-4 transition">
+                        重新排盤
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 載入真實萬年曆算法設定
+        const heavenlyStems = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+        const earthlyBranches = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+        const elements = ['木', '火', '土', '金', '水'];
+        
+        // 取得真實八字排盤
+        function getRealBazi(year, month, day, timeStr) {
+            // 將時辰轉換為對應的小時，以便萬年曆計算
+            const branchToHour = {
+                '子': 0, '丑': 2, '寅': 4, '卯': 6, '辰': 8, '巳': 10,
+                '午': 12, '未': 14, '申': 16, '酉': 18, '戌': 20, '亥': 22
+            };
+            
+            let hour = 12; // 若不知時辰，預設以中午12點計算日柱
+            if (timeStr !== 'unknown') {
+                hour = branchToHour[timeStr];
+            }
+
+            // 使用 lunar-javascript 進行精確的節氣排盤
+            const solar = Solar.fromYmdHms(year, month, day, hour, 0, 0);
+            const lunar = solar.getLunar();
+            const baZi = lunar.getEightChar(); // 獲取八字對象
+            
+            let tStem = '？';
+            let tBranch = '？';
+            
+            if (timeStr !== 'unknown') {
+                tStem = baZi.getTimeGan();
+                tBranch = baZi.getTimeZhi();
+            }
+
+            return {
+                year: [baZi.getYearGan(), baZi.getYearZhi()],
+                month: [baZi.getMonthGan(), baZi.getMonthZhi()],
+                day: [baZi.getDayGan(), baZi.getDayZhi()],
+                time: [tStem, tBranch]
+            };
+        }
+
+        // Generate personalized text based on Day Master (日主)
+        function generateAnalysis(bazi, name, gender) {
+            const dayMaster = bazi.day[0];
+            let dmElement = '';
+            let dmDesc = '';
+            let dmStrengths = '';
+            let dmWeakness = '';
+            
+            // Mapping Day Master to traits
+            if (['甲', '乙'].includes(dayMaster)) {
+                dmElement = '木';
+                dmDesc = dayMaster === '甲' ? '參天大樹，正直向上' : '花草之木，柔軟堅韌';
+                dmStrengths = '您心地善良，富有同情心，具有不斷成長與學習的動力。做事有條理，重視自我提升。';
+                dmWeakness = '有時可能過於堅持己見，或是因為心軟而承擔了不必要的壓力。';
+            } else if (['丙', '丁'].includes(dayMaster)) {
+                dmElement = '火';
+                dmDesc = dayMaster === '丙' ? '天上太陽，光芒萬丈' : '燭光之火，溫暖細膩';
+                dmStrengths = '您熱情開朗，充滿活力，具有領導力與感染力，善於照亮並溫暖周圍的人。';
+                dmWeakness = '偶爾情緒起伏較大，或是因為衝動而做出決定。學習耐心是您的重要課題。';
+            } else if (['戊', '己'].includes(dayMaster)) {
+                dmElement = '土';
+                dmDesc = dayMaster === '戊' ? '高山之土，穩重踏實' : '田園之土，包容孕育';
+                dmStrengths = '您為人誠信穩重，包容力強，是周圍朋友眼中的靠山。做事踏實，不喜浮誇。';
+                dmWeakness = '個性有時較為固執，不易改變既有觀念。在變動快速的環境中，需要學習更加靈活應變。';
+            } else if (['庚', '辛'].includes(dayMaster)) {
+                dmElement = '金';
+                dmDesc = dayMaster === '庚' ? '刀劍之金，剛毅果斷' : '珠寶之金，精緻閃耀';
+                dmStrengths = '您重情重義，決斷力強，有著不畏艱難的毅力。講究公平原則，做事乾脆俐落。';
+                dmWeakness = '言語有時可能過於直接而無意中傷人。命理所謂的「剛易折」，柔軟溝通是通往成功的關鍵。';
+            } else {
+                dmElement = '水';
+                dmDesc = dayMaster === '壬' ? '汪洋之水，奔放自由' : '雨露之水，聰穎多變';
+                dmStrengths = '您聰明靈活，適應力極強，具有優秀的直覺與洞察力。能夠在不同的環境中找到出路。';
+                dmWeakness = '有時想法過多，容易缺乏定性，導致計畫難以貫徹到底。建立規律與紀律會讓您更強大。';
+            }
+
+            // Elaborating with "Ten Gods" jargon explained (Mocked for persona simulation)
+            return {
+                greeting: `${name} 善信您好。您是屬「${dayMaster}${dmElement}」命之人（日主為${dayMaster}）。命運的輪廓已為您展開。這份命書並非預言絕對的未來，而是為您解析先天的優勢與課題。請帶著平靜與開放的心，閱讀這份屬於您的生命藍圖。`,
+                
+                personality: `
+                    <p><strong>五行本命：</strong>您的日元（代表自己的核心五行）為<strong>「${dayMaster}${dmElement}」</strong>，象徵著${dmDesc}。</p>
+                    <p><strong>性格優勢：</strong>${dmStrengths}</p>
+                    <p><strong>成長課題：</strong>${dmWeakness}</p>
+                    <p><strong>格局淺析：</strong>您的八字中帶有「印星」與「食傷」的特質。在命理上，「印星」代表思想深度與貴人庇蔭，而「食傷」代表才華洋溢與創造力。這意味著您不僅有豐富的內在想法，也有表達與實踐的潛力。若能將理想化為具體行動，必能成就非凡。</p>
+                `,
+                
+                career: `
+                    <p><strong>財富模式：</strong>您的財運屬於「正財與偏財交織」。正財代表穩定的薪資或勞務所得，偏財則代表投資或機遇之財。建議您以本業的穩定收入為基礎（正財），在行有餘力時再進行穩健的理財配置（偏財），切忌投機取巧。</p>
+                    <p><strong>適合領域：</strong>由於您的五行特質，特別適合從事需要溝通、策劃、教育、或與人際網絡密切相關的行業。若能結合現代科技或文化藝術，將能發揮最大潛能。</p>
+                    <p><strong>大師提醒：</strong>職場上偶有遇到「傷官見官」的流年星象，這用白話來說，就是在工作上有時會對體制或上司產生不滿。此時請務必保持圓融，多展現您的才華而非脾氣，貴人自然會被您吸引過來。</p>
+                `,
+                
+                romance: `
+                    <p><strong>感情觀念：</strong>您在感情中尋求的是深層的心靈契合，不喜歡虛情假意。當您認定一個人時，會展現出極大的包容與付出。</p>
+                    <p><strong>相處建議：</strong>命局中顯示，您與伴侶的關係有時會像「比劫」的狀態，也就是像朋友、兄弟姐妹般平等但也容易產生競爭或小摩擦。建議在親密關係中適時放下身段，多讚美對方。記住，「理直」不一定要「氣壯」，溫柔的溝通能化解多數的矛盾。</p>
+                    <p><strong>良緣時機：</strong>在逢「合」的流年（如近兩年內），您的紅鸞星動，有極大機會遇到能夠互相扶持的佳偶。若已有伴侶，則適合在這段期間規劃人生的下一步。</p>
+                `,
+                
+                luck: `
+                    <p><strong>目前大運：</strong>您目前正走在人生一個承先啟後的十年大運上。這是一個「累積與轉型」的階段。或許您會感覺責任加重，但這正是宇宙在為您鍛鍊肩膀，以便未來承接更大的福報。</p>
+                    <p><strong>近期流年：</strong>
+                        <br>• <strong>今年：</strong>為「播種期」。運勢平穩中有挑戰，適合進修學習、結交良師益友。切勿急於求成，現在的努力將在明年結出果實。
+                        <br>• <strong>明年：</strong>為「收穫期」。之前卡關的事情將迎來轉機，事業或人際上會有貴人相助，屬於撥雲見日的吉年。
+                    </p>
+                    <p><strong>轉念化解：</strong>若今年感到壓力較大（命理上的七殺剋身），請記住「逆境是包裝醜陋的禮物」。多運動流汗、親近大自然，將壓力轉化為驅動力，即可逢凶化吉。</p>
+                `,
+                
+                advice: `
+                    <li><strong>幸運五行：</strong>您的命局較喜「${dmElement === '水' || dmElement === '木' ? '火、土' : (dmElement === '火' || dmElement === '土' ? '金、水' : '木、火')}」，這能為您帶來平衡與好運。</li>
+                    <li><strong>幸運顏色：</strong>建議在日常穿搭或辦公環境中，多使用<span class="text-amber-600 font-bold">暖色調（如紅、紫、大地色）</span>或<span class="text-blue-600 font-bold">冷色調（如藍、黑、白）</span>來輔助氣場。</li>
+                    <li><strong>開運方位：</strong>外出談判、旅遊或安置床位時，可以多選擇您的吉方：<span class="font-bold">南方或東方</span>。</li>
+                    <li><strong>心態調整：</strong>「命由天定，運由己造」。八字只佔了先天三分，後天的七分取決於您的努力與善念。常懷感恩之心，多行善事，您的氣場自然會吸引更多美好的人事物。</li>
+                `
+            };
+        }
+
+        document.getElementById('bazi-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Gather input
+            const name = document.getElementById('userName').value;
+            const gender = document.getElementById('userGender').value;
+            const year = parseInt(document.getElementById('birthYear').value);
+            const month = parseInt(document.getElementById('birthMonth').value);
+            const day = parseInt(document.getElementById('birthDay').value);
+            const timeStr = document.getElementById('birthTime').value;
+
+            // Simple validation
+            if (!year || !month || !day) return;
+
+            // UI Transitions
+            document.getElementById('input-section').classList.add('hidden');
+            document.getElementById('loading-section').classList.remove('hidden');
+
+            // Simulate calculation delay for dramatic effect
+            setTimeout(() => {
+                document.getElementById('loading-section').classList.add('hidden');
+                
+                // 替換為真實排盤邏輯
+                const bazi = getRealBazi(year, month, day, timeStr);
+                const analysis = generateAnalysis(bazi, name, gender);
+
+                // Populate UI
+                document.getElementById('report-greeting').innerHTML = analysis.greeting;
+                
+                // Render Table
+                const tbody = document.getElementById('bazi-grid');
+                tbody.innerHTML = `
+                    <tr>
+                        <td class="text-stone-600">${bazi.year[0]} (天干)</td>
+                        <td class="text-stone-600">${bazi.month[0]} (天干)</td>
+                        <td><span class="day-master-highlight" title="日主代表您自己">${bazi.day[0]} (日主)</span></td>
+                        <td class="text-stone-600">${bazi.time[0]} (天干)</td>
+                    </tr>
+                    <tr>
+                        <td class="text-stone-600">${bazi.year[1]} (地支)</td>
+                        <td class="text-stone-600">${bazi.month[1]} (地支)</td>
+                        <td class="text-stone-600">${bazi.day[1]} (地支)</td>
+                        <td class="text-stone-600">${bazi.time[1]} (地支)</td>
+                    </tr>
+                `;
+
+                const warningMsg = timeStr === 'unknown' ? '※ 您未提供出生時辰，時柱為空。大師已根據您的年月日時三柱為您提取核心生命密碼。' : '';
+                document.getElementById('time-missing-warning').textContent = warningMsg;
+
+                // Render Content
+                document.getElementById('analysis-personality').innerHTML = analysis.personality;
+                document.getElementById('analysis-career').innerHTML = analysis.career;
+                document.getElementById('analysis-romance').innerHTML = analysis.romance;
+                document.getElementById('analysis-luck').innerHTML = analysis.luck;
+                document.getElementById('analysis-advice').innerHTML = analysis.advice;
+
+                // Show Report
+                const reportSection = document.getElementById('report-section');
+                reportSection.classList.remove('hidden');
+                reportSection.classList.add('fade-in');
+                
+            }, 1500);
+        });
+
+        function resetForm() {
+            document.getElementById('report-section').classList.add('hidden');
+            document.getElementById('report-section').classList.remove('fade-in');
+            document.getElementById('input-section').classList.remove('hidden');
+            // Optional: reset form fields
+            // document.getElementById('bazi-form').reset();
+        }
+    </script>
+</body>
+</html>
